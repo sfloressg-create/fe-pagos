@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12111A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FE Pagos">
+<title>Fiorella Eventos · Pagos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:#12111A; --ink2:#2E2C3F; --ink3:#6B6880; --ink4:#A8A5BC;
+  --surf:#F7F6FA; --surf2:#EEEDF4; --white:#FFFFFF;
+  --rose:#C2556A; --rose2:#E8A0AF; --rosebg:#FAF0F2;
+  --gold:#9B7A2F; --goldbg:#FDF6E3;
+  --green:#2A7A52; --greenbg:#EAF5EE;
+  --amber:#B06020; --amberbg:#FEF3E7;
+  --red:#B83232; --redbg:#FDECEA;
+  --blue:#2D5FA5; --bluebg:#EBF1FB;
+  --border:rgba(18,17,26,.09); --border2:rgba(18,17,26,.16);
+  --rsm:10px; --rmd:14px; --rlg:20px; --rxl:26px;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --tabh:68px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{font-family:'Inter',sans-serif;background:var(--surf);color:var(--ink);min-height:100svh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+input,select,button,textarea{font-family:inherit}
+.shell{max-width:430px;margin:0 auto;min-height:100svh;display:flex;flex-direction:column;background:var(--surf);position:relative}
+.statusbar{height:var(--sat);background:var(--ink);flex-shrink:0}
+.screen{display:none;flex-direction:column;flex:1;overflow:hidden}
+.screen.active{display:flex}
+.scrollarea{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--tabh) + var(--sab) + 16px)}
+
+/* TAB BAR */
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;height:calc(var(--tabh) + var(--sab));background:rgba(255,255,255,.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:.5px solid var(--border2);display:flex;align-items:flex-start;padding-top:8px;padding-bottom:var(--sab);z-index:200}
+.tabitem{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:6px 0 0;transition:opacity .15s}
+.tabitem:active{opacity:.6}
+.tabicon{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:8px;transition:background .2s}
+.tabitem.active .tabicon{background:var(--rosebg)}
+.tabitem svg{stroke:var(--ink4);transition:stroke .2s}
+.tabitem.active svg{stroke:var(--rose)}
+.tablabel{font-size:10px;font-weight:500;color:var(--ink4);letter-spacing:.02em}
+.tabitem.active .tablabel{color:var(--rose)}
+
+/* DASHBOARD */
+.dashhead{background:var(--ink);padding:18px 20px 20px;flex-shrink:0}
+.dashgreet{font-size:13px;color:var(--ink4);margin-bottom:2px}
+.dashtitle{font-family:'Playfair Display',serif;font-size:22px;color:white;font-weight:400}
+.dashtitle em{color:var(--rose2);font-style:italic}
+.monthscroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0;margin-top:14px}
+.monthscroll::-webkit-scrollbar{display:none}
+.mpill{flex-shrink:0;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:rgba(255,255,255,.12);color:rgba(255,255,255,.6);transition:all .15s}
+.mpill.active{background:var(--rose);color:white}
+
+/* KPI */
+.kpistrip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:0 20px;margin-top:-10px}
+.kpicard{background:white;border-radius:var(--rmd);padding:12px 10px;box-shadow:0 2px 12px rgba(18,17,26,.07);text-align:center}
+.kpilabel{font-size:10px;font-weight:500;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.kpival{font-family:'Playfair Display',serif;font-size:15px;font-weight:600;color:var(--ink)}
+.kpival.g{color:var(--green)} .kpival.a{color:var(--amber)} .kpival.r{color:var(--red)}
+
+/* SECTION TITLE */
+.sectitle{font-size:13px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+
+/* CHART */
+.chartbars{display:flex;flex-direction:column;gap:8px}
+.chartrow{display:flex;align-items:center;gap:8px}
+.chartlabel{font-size:11px;color:var(--ink3);width:76px;flex-shrink:0;text-align:right}
+.chartwrap{flex:1;height:22px;background:var(--surf2);border-radius:6px;overflow:hidden}
+.chartbar{height:100%;border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;min-width:4px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.chartbar span{font-size:10px;font-weight:600;color:white;white-space:nowrap}
+.cb-rose{background:var(--rose)} .cb-blue{background:var(--blue)} .cb-green{background:var(--green)}
+.cb-amber{background:var(--amber)} .cb-gold{background:var(--gold)} .cb-ink{background:var(--ink3)}
+
+/* UPCOMING */
+.upcard{background:white;border-radius:var(--rmd);padding:12px 14px;display:flex;align-items:center;gap:12px;border:.5px solid var(--border);margin-bottom:8px;cursor:pointer;transition:background .1s}
+.upcard:active{background:var(--surf2)}
+.updot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.updot.r{background:var(--red)} .updot.a{background:var(--amber)} .updot.g{background:var(--green)}
+.upinfo{flex:1;min-width:0}
+.updesc{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upsub{font-size:11px;color:var(--ink3);margin-top:1px}
+.upamt{font-family:'Playfair Display',serif;font-size:14px;font-weight:600;color:var(--ink);flex-shrink:0}
+
+/* INSTALL BANNER */
+.installbanner{background:linear-gradient(135deg,var(--ink2),var(--ink));margin:16px 20px 0;border-radius:var(--rlg);padding:16px;display:none}
+.installbanner.visible{display:block}
+.installbanner p{font-size:13px;color:rgba(255,255,255,.8);line-height:1.5;margin-bottom:10px}
+.installbanner strong{color:white}
+.istep{font-size:12px;color:rgba(255,255,255,.7);display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
+.idismiss{margin-top:12px;background:transparent;border:1px solid rgba(255,255,255,.3);color:rgba(255,255,255,.7);border-radius:8px;padding:7px 14px;font-size:12px;cursor:pointer}
+
+/* PROGRESS */
+.progcard{background:white;border-radius:var(--rmd);padding:16px;border:.5px solid var(--border)}
+.progtrack{height:8px;background:var(--surf2);border-radius:20px;overflow:hidden;margin:8px 0}
+.progfill{height:100%;background:var(--green);border-radius:20px;transition:width .5s}
+
+/* PAGOS SCREEN */
+.pagoshead{background:var(--ink);padding:18px 20px 14px;flex-shrink:0}
+.pagostitle{font-family:'Playfair Display',serif;font-size:20px;color:white;margin-bottom:12px}
+.searchwrap{position:relative}
+.searchinput{width:100%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:var(--rsm);padding:10px 14px 10px 38px;color:white;font-size:14px;outline:none}
+.searchinput::placeholder{color:rgba(255,255,255,.4)}
+.searchicon{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.5;pointer-events:none}
+.filterstrip{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:10px 20px 0;background:var(--ink);flex-shrink:0}
+.filterstrip::-webkit-scrollbar{display:none}
+.fchip{flex-shrink:0;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);transition:all .15s;white-space:nowrap}
+.fchip.active{background:var(--rose);border-color:var(--rose);color:white}
+.grouphead{padding:14px 20px 4px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink4);background:var(--surf);position:sticky;top:0;z-index:5}
+.paycard{background:white;border-bottom:.5px solid var(--border);padding:13px 20px;cursor:pointer;transition:background .1s;position:relative;overflow:hidden}
+.paycard:active{background:var(--surf2)}
+.paycard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--border2)}
+.paycard.st-paid::before{background:var(--green)}
+.paycard.st-overdue::before{background:var(--red)}
+.pctop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:5px}
+.pcdesc{font-size:14px;font-weight:500;color:var(--ink);flex:1;line-height:1.3}
+.pcamt{font-family:'Playfair Display',serif;font-size:15px;color:var(--ink);flex-shrink:0}
+.pcamt.p{color:var(--green)}
+.pcmeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px}
+.badge.paid{background:var(--greenbg);color:var(--green)}
+.badge.pending{background:var(--surf2);color:var(--ink3)}
+.badge.overdue{background:var(--redbg);color:var(--red)}
+.badge.obl{background:var(--redbg);color:var(--red)}
+.badge.ver{background:var(--amberbg);color:var(--amber)}
+.badge.na{background:var(--surf2);color:var(--ink4)}
+.metatxt{font-size:11px;color:var(--ink4)}
+.empty{padding:60px 20px;text-align:center;color:var(--ink4)}
+.paycard.st-na{opacity:.5}
+.paycard.st-na .pcdesc{text-decoration:line-through;color:var(--ink4)}
+.paycard.st-na .pcamt{text-decoration:line-through;color:var(--ink4)}
+.paycard.st-na::before{background:var(--surf2)}
+/* SYNC INDICATOR */
+.syncbar{display:flex;align-items:center;gap:8px;padding:8px 20px;background:var(--amberbg);font-size:12px;color:var(--amber);font-weight:500;flex-shrink:0}
+.syncbar.ok{background:var(--greenbg);color:var(--green)}
+.syncbar.err{background:var(--redbg);color:var(--red)}
+.syncbar svg{flex-shrink:0;animation:spin 1s linear infinite}
+.syncbar.ok svg,.syncbar.err svg{animation:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* SYNC SCREEN */
+.synchead{background:var(--ink);padding:18px 20px;flex-shrink:0}
+.synctitle{font-family:'Playfair Display',serif;font-size:20px;color:white}
+.syncbody{padding:20px;flex:1;overflow-y:auto;padding-bottom:calc(var(--tabh) + var(--sab) + 16px)}
+.synccard{background:white;border-radius:var(--rlg);padding:18px;border:.5px solid var(--border);margin-bottom:16px}
+.syncctitle{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:8px}
+.synccard p{font-size:13px;color:var(--ink3);line-height:1.6;margin-bottom:8px}
+.synccard code{background:var(--surf2);border-radius:6px;padding:2px 6px;font-size:12px;color:var(--ink2)}
+.steprow{display:flex;gap:10px;margin-bottom:8px;align-items:flex-start}
+.stepnum{width:22px;height:22px;border-radius:50%;background:var(--rose);color:white;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.steptxt{font-size:13px;color:var(--ink2);line-height:1.5}
+.ucblock{background:var(--rosebg);border-radius:var(--rmd);padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.ucnum{font-family:'Playfair Display',serif;font-size:32px;color:var(--rose);font-weight:600}
+.urlfield{width:100%;border:1px solid var(--border2);border-radius:var(--rsm);padding:11px 13px;font-size:13px;color:var(--ink);background:var(--surf);outline:none;transition:border-color .15s;margin-bottom:10px}
+.urlfield:focus{border-color:var(--rose)}
+.syncmsg{font-size:13px;padding:8px 0;color:var(--ink3);min-height:20px}
+
+/* MODAL */
+.backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;align-items:flex-end;justify-content:center}
+.backdrop.open{display:flex}
+.sheet{background:white;width:100%;max-width:430px;border-radius:var(--rxl) var(--rxl) 0 0;max-height:93svh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(12px + var(--sab));animation:sup .3s cubic-bezier(.16,1,.3,1)}
+@keyframes sup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.shandle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:10px auto 0}
+.shead{padding:16px 20px 14px;border-bottom:.5px solid var(--border)}
+.stitle{font-family:'Playfair Display',serif;font-size:19px;line-height:1.3;margin-bottom:4px}
+.smeta{font-size:12px;color:var(--ink3);display:flex;flex-wrap:wrap;gap:10px}
+.sbody{padding:16px 20px}
+.sttoggle{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stopt{border:1.5px solid var(--border2);border-radius:var(--rsm);padding:12px 8px;text-align:center;cursor:pointer;transition:all .15s;font-size:13px;font-weight:500;color:var(--ink3)}
+.stopt .icon{font-size:18px;display:block;margin-bottom:3px}
+.stopt.ap{border-color:var(--green);background:var(--greenbg);color:var(--green)}
+.stopt.aq{border-color:var(--amber);background:var(--amberbg);color:var(--amber)}
+.fgroup{margin-bottom:14px}
+.flabel{display:block;font-size:11px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.finput,.fselect{width:100%;border:1px solid var(--border2);border-radius:var(--rsm);padding:11px 13px;font-size:15px;color:var(--ink);background:white;outline:none;transition:border-color .15s;-webkit-appearance:none;appearance:none}
+.finput:focus,.fselect:focus{border-color:var(--rose)}
+.fgrid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sactions{display:flex;gap:10px;padding:4px 20px 0}
+.btnsave{flex:1;background:var(--ink);color:white;border:none;border-radius:var(--rsm);padding:15px;font-size:15px;font-weight:500;cursor:pointer;transition:opacity .15s}
+.btnsave:active{opacity:.8}
+.btncancel{background:transparent;color:var(--ink3);border:1px solid var(--border2);border-radius:var(--rsm);padding:15px 18px;font-size:15px;cursor:pointer}
+.btnfull{width:100%;background:var(--ink);color:white;border:none;border-radius:var(--rsm);padding:14px;font-size:15px;font-weight:500;cursor:pointer;transition:opacity .15s;margin-top:4px}
+.btnfull:active{opacity:.8}
+.btnrose{background:var(--rose)}
+
+/* TOAST */
+.toast{position:fixed;bottom:calc(var(--tabh) + var(--sab) + 10px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:white;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:500;z-index:400;white-space:nowrap;max-width:85vw;opacity:0;transition:all .25s cubic-bezier(.16,1,.3,1);pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="statusbar"></div>
+
+  <!-- DASHBOARD -->
+  <div class="screen active" id="sc-dash">
+    <div class="dashhead">
+      <div class="dashgreet" id="dgreet">Buenos días</div>
+      <div class="dashtitle">Fiorella <em>Eventos</em></div>
+      <div class="monthscroll" id="dmonths"></div>
+    </div>
+    <div class="scrollarea">
+      <div class="installbanner" id="ibanner">
+        <p><strong>Instala esta app en tu iPhone</strong> para acceso rápido desde tu pantalla de inicio:</p>
+        <div class="istep"><span>1.</span><span>Toca el botón <strong>Compartir</strong> (□↑) en la barra de Safari</span></div>
+        <div class="istep"><span>2.</span><span>Selecciona <strong>"Añadir a pantalla de inicio"</strong></span></div>
+        <div class="istep"><span>3.</span><span>Escribe <strong>"FE Pagos"</strong> y toca Añadir</span></div>
+        <button class="idismiss" onclick="dismissInstall()">Entendido ✓</button>
+      </div>
+      <div class="kpistrip" style="margin-top:16px">
+        <div class="kpicard"><div class="kpilabel">Estimado</div><div class="kpival" id="kT">—</div></div>
+        <div class="kpicard"><div class="kpilabel">Pagado</div><div class="kpival g" id="kP">—</div></div>
+        <div class="kpicard"><div class="kpilabel">Pendiente</div><div class="kpival a" id="kQ">—</div></div>
+      </div>
+      <div style="padding:20px 20px 0">
+        <div class="sectitle">Gasto por grupo</div>
+        <div class="chartbars" id="cbars"></div>
+      </div>
+      <div style="padding:20px 20px 0">
+        <div class="sectitle">Próximos pagos <span style="font-size:11px;font-weight:400;color:var(--ink4);text-transform:none;letter-spacing:0">esta semana</span></div>
+        <div id="uplist"></div>
+      </div>
+      <div style="padding:20px 20px 0">
+        <div class="sectitle">Avance del mes</div>
+        <div class="progcard">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:12px;color:var(--ink3)">Pagos completados</span>
+            <span style="font-size:12px;font-weight:600;color:var(--ink)" id="plabel">0 / 0</span>
+          </div>
+          <div class="progtrack"><div class="progfill" id="pfill" style="width:0%"></div></div>
+          <div style="display:flex;justify-content:space-between">
+            <span style="font-size:11px;color:var(--green)" id="ppaid">0% pagado</span>
+            <span style="font-size:11px;color:var(--amber)" id="ppend">100% pendiente</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGOS -->
+  <div class="screen" id="sc-pagos">
+    <div class="pagoshead">
+      <div class="pagostitle" id="ptitle">Junio 2026</div>
+      <div class="searchwrap">
+        <svg class="searchicon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input class="searchinput" id="sinput" type="search" placeholder="Buscar pago…" oninput="renderPagos()" autocomplete="off">
+      </div>
+    </div>
+    <div class="filterstrip" id="fstrip">
+      <div class="fchip active" onclick="setF('all',this)">Todos</div>
+      <div class="fchip" onclick="setF('pending',this)">Pendientes</div>
+      <div class="fchip" onclick="setF('paid',this)">Pagados</div>
+      <div class="fchip" onclick="setF('APPS',this)">Apps</div>
+      <div class="fchip" onclick="setF('NÓMINAS',this)">Nóminas</div>
+      <div class="fchip" onclick="setF('SEGUROS',this)">Seguros</div>
+      <div class="fchip" onclick="setF('IMPUESTOS',this)">Impuestos</div>
+      <div class="fchip" onclick="setF('CASA',this)">Casa</div>
+      <div class="fchip" onclick="setF('VEHÍCULOS',this)">Vehículos</div>
+      <div class="fchip" onclick="setF('PUBLICIDAD',this)">Publicidad</div>
+      <div class="fchip" onclick="setF('na',this)">No aplica</div>
+    </div>
+    <div id="syncbar" style="display:none" class="syncbar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3"/></svg>
+      <span id="syncbartxt">Actualizando desde Drive…</span>
+    </div>
+    <div class="scrollarea" id="plist"></div>
+  </div>
+
+  <!-- SYNC -->
+  <div class="screen" id="sc-sync">
+    <div class="synchead"><div class="synctitle">Sincronizar Drive</div></div>
+    <div class="syncbody">
+      <div class="ucblock">
+        <div class="ucnum" id="ucnum">0</div>
+        <div>
+          <div style="font-size:14px;font-weight:500;color:var(--rose)">pagos sin sincronizar</div>
+          <div style="font-size:11px;color:var(--rose);margin-top:2px" id="ucsub">Todos al día ✓</div>
+        </div>
+      </div>
+      <div class="syncmsg" id="smsg"></div>
+      <button class="btnfull btnrose" onclick="doSync()">Sincronizar con Drive →</button>
+      <div class="synccard" style="margin-top:20px">
+        <div class="syncctitle">URL del Apps Script</div>
+        <p>Pega aquí la URL generada al desplegar el script en tu Google Sheet:</p>
+        <input class="urlfield" id="surl" type="url" placeholder="https://script.google.com/macros/s/…/exec">
+        <button class="btnfull" onclick="saveUrl()">Guardar URL</button>
+      </div>
+      <div class="synccard">
+        <div class="syncctitle">Instrucciones de instalación</div>
+        <div class="steprow"><div class="stepnum">1</div><div class="steptxt">Abre tu Google Sheet → <strong>Extensiones → Apps Script</strong></div></div>
+        <div class="steprow"><div class="stepnum">2</div><div class="steptxt">Pega el archivo <code>apps-script.js</code> que descargaste</div></div>
+        <div class="steprow"><div class="stepnum">3</div><div class="steptxt"><strong>Implementar → Nueva implementación</strong><br>Tipo: App web · Ejecutar: Yo · Acceso: Cualquier usuario</div></div>
+        <div class="steprow"><div class="stepnum">4</div><div class="steptxt">Copia la URL y pégala arriba, luego toca Guardar URL</div></div>
+        <div class="steprow"><div class="stepnum">5</div><div class="steptxt">Toca <strong>Sincronizar con Drive</strong> — los pagos se escriben en tus hojas JUN, JUL, etc.</div></div>
+      </div>
+      <div class="synccard" style="background:var(--ink);border-color:transparent">
+        <div class="syncctitle" style="color:white">Instalar en iPhone como app nativa</div>
+        <div class="steprow"><div class="stepnum">1</div><div class="steptxt" style="color:rgba(255,255,255,.8)">En Safari: toca <strong style="color:white">Compartir</strong> (□↑) en la barra inferior</div></div>
+        <div class="steprow"><div class="stepnum">2</div><div class="steptxt" style="color:rgba(255,255,255,.8)">Selecciona <strong style="color:white">"Añadir a pantalla de inicio"</strong></div></div>
+        <div class="steprow"><div class="stepnum">3</div><div class="steptxt" style="color:rgba(255,255,255,.8)">Ponle nombre <strong style="color:white">FE Pagos</strong> y toca Añadir</div></div>
+        <p style="color:rgba(255,255,255,.5);margin-top:8px;margin-bottom:0">La app guarda todo localmente y funciona sin internet. Solo necesitas conexión para sincronizar con Drive.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tabbar">
+    <div class="tabitem active" id="tab-dash" onclick="goTab('dash')">
+      <div class="tabicon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </div>
+      <span class="tablabel">Dashboard</span>
+    </div>
+    <div class="tabitem" id="tab-pagos" onclick="goTab('pagos')">
+      <div class="tabicon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+      </div>
+      <span class="tablabel">Pagos</span>
+    </div>
+    <div class="tabitem" id="tab-sync" onclick="goTab('sync')">
+      <div class="tabicon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9"/></svg>
+      </div>
+      <span class="tablabel">Sync Drive</span>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="backdrop" id="bd" onclick="closeMod(event)">
+  <div class="sheet">
+    <div class="shandle"></div>
+    <div class="shead">
+      <div class="stitle" id="mtitle">—</div>
+      <div class="smeta" id="mmeta"></div>
+    </div>
+    <div class="sbody">
+      <div class="sttoggle">
+        <div class="stopt" id="sop" onclick="setSt('paid')"><span class="icon">✓</span>Pagado</div>
+        <div class="stopt aq" id="soq" onclick="setSt('pending')"><span class="icon">◷</span>Pendiente</div>
+      </div>
+      <div class="fgrid2">
+        <div class="fgroup"><label class="flabel">Fecha pago</label><input class="finput" type="date" id="fF"></div>
+        <div class="fgroup"><label class="flabel">Total</label><input class="finput" type="number" id="fT" placeholder="0.00" inputmode="decimal" step="0.01"></div>
+      </div>
+      <div class="fgrid2">
+        <div class="fgroup"><label class="flabel">Subtotal</label><input class="finput" type="number" id="fS" placeholder="0.00" inputmode="decimal" step="0.01"></div>
+        <div class="fgroup"><label class="flabel">IVA</label><input class="finput" type="number" id="fI" placeholder="0.00" inputmode="decimal" step="0.01"></div>
+      </div>
+      <div class="fgrid2">
+        <div class="fgroup"><label class="flabel">ISR Retenido</label><input class="finput" type="number" id="fR" placeholder="0.00" inputmode="decimal" step="0.01"></div>
+        <div class="fgroup">
+          <label class="flabel">Cuenta pago</label>
+          <select class="fselect" id="fC">
+            <option value="">— cuenta —</option>
+            <option>Banamex STAM</option><option>BBVA Débito SF</option><option>BBVA Crédito SF</option>
+            <option>Amex SF</option><option>Stori SF</option><option>Efectivo</option>
+            <option>Efectivo SF</option><option>Efectivo JM</option><option>Didi/TDC JM</option>
+            <option>Santander JM</option><option>Banorte</option><option>Amex/TAG</option>
+            <option>Banamex Cheques STAM</option>
+          </select>
+        </div>
+      </div>
+      <div class="fgroup"><label class="flabel">Folio / UUID CFDI</label><input class="finput" type="text" id="fO" placeholder="UUID de la factura" autocomplete="off"></div>
+      <div class="fgroup"><label class="flabel">🔗 Link comprobante</label><input class="finput" type="url" id="fL" placeholder="https://drive.google.com/…" autocomplete="off"></div>
+      <div class="fgroup"><label class="flabel">Notas</label><input class="finput" type="text" id="fN" placeholder="Observaciones" autocomplete="off"></div>
+    </div>
+    <div class="sactions">
+      <button class="btncancel" onclick="closeModD()">Cancelar</button>
+      <button class="btnsave" onclick="savePay()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const MONTHS=['JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+const ML={JUN:'Junio 2026',JUL:'Julio 2026',AGO:'Agosto 2026',SEP:'Septiembre 2026',OCT:'Octubre 2026',NOV:'Noviembre 2026',DIC:'Diciembre 2026'};
+const CAT=[
+  {ref:'1',g:'APPS',t:'APPS',d:'Details',f:'Mensual',dia:'15',c:'Banamex STAM',fc:'OBL',m:2625},
+  {ref:'2',g:'APPS',t:'APPS',d:'Booqueable',f:'Mensual',dia:'1',c:'Banamex STAM',fc:'OBL',m:724},
+  {ref:'3',g:'APPS',t:'APPS',d:'Apple Mexico',f:'Mensual',dia:'Var',c:'Banamex STAM',fc:'OBL',m:192.64},
+  {ref:'4',g:'APPS',t:'APPS',d:'Netflix',f:'Mensual',dia:'8–11',c:'Banamex STAM',fc:'OBL',m:388},
+  {ref:'5',g:'APPS',t:'APPS',d:'Disney+',f:'Mensual',dia:'13',c:'Banamex STAM',fc:'OBL',m:249},
+  {ref:'6',g:'APPS',t:'APPS',d:'Vix',f:'Mensual',dia:'29',c:'Banamex STAM',fc:'OBL',m:149},
+  {ref:'7',g:'APPS',t:'APPS',d:'Asana',f:'Mensual',dia:'22',c:'Banamex STAM',fc:'OBL',m:800},
+  {ref:'8',g:'APPS',t:'APPS',d:'Apple Bill',f:'Mensual',dia:'Var',c:'Banamex STAM',fc:'OBL',m:1393},
+  {ref:'9',g:'APPS',t:'APPS',d:'Spotify Duo',f:'Mensual',dia:'1',c:'Banamex STAM',fc:'OBL',m:189},
+  {ref:'10',g:'APPS',t:'APPS',d:'CANVA',f:'Mensual',dia:'25',c:'Banamex STAM',fc:'OBL',m:330},
+  {ref:'11',g:'APPS',t:'APPS',d:'Goodnotes',f:'Anual',dia:'28-Ene',c:'Banamex STAM',fc:'OBL',m:199},
+  {ref:'12',g:'APPS',t:'APPS',d:'iCloud Sthefany',f:'Mensual',dia:'16',c:'Banamex STAM',fc:'OBL',m:179},
+  {ref:'13',g:'APPS',t:'APPS',d:'iCloud Juan Manuel',f:'Mensual',dia:'24',c:'Banamex STAM',fc:'OBL',m:179},
+  {ref:'14',g:'APPS',t:'APPS',d:'ChatGPT Sthefany',f:'Mensual',dia:'8',c:'Banamex STAM',fc:'OBL',m:399},
+  {ref:'15',g:'APPS',t:'APPS',d:'ChatGPT Juan Manuel',f:'Mensual',dia:'21',c:'Banamex STAM',fc:'OBL',m:399},
+  {ref:'16',g:'APPS',t:'APPS',d:'Rappi Pro',f:'Mensual',dia:'Var',c:'Banamex STAM',fc:'OBL',m:109},
+  {ref:'17',g:'APPS',t:'APPS',d:'Claude',f:'Mensual',dia:'Var',c:'Banamex STAM',fc:'OBL',m:400},
+  {ref:'18',g:'APPS',t:'APPS',d:'Apple TV',f:'Mensual',dia:'Var',c:'Banamex STAM',fc:'OBL',m:169},
+  {ref:'19',g:'BODEGA',t:'SERVICIOS',d:'CFE Bodega',f:'Bimestral',dia:'Jun/Ago/Oct',c:'Banamex STAM',fc:'OBL',m:1200},
+  {ref:'20',g:'BODEGA',t:'SERVICIOS',d:'Pipa de Agua Bodega',f:'Bimestral',dia:'Jun/Ago/Oct',c:'Banamex STAM',fc:'OBL',m:2320},
+  {ref:'21',g:'BODEGA',t:'SERVICIOS',d:'Totalplay Internet Bodega',f:'Mensual',dia:'1–10',c:'Banamex STAM',fc:'OBL',m:650},
+  {ref:'22',g:'BODEGA',t:'LIMPIEZA',d:'Artículos Limpieza Bodega',f:'Mensual',dia:'1er Lun',c:'Banamex STAM',fc:'OBL',m:1000},
+  {ref:'23',g:'BODEGA',t:'PAPELERÍA',d:'Consumibles Oficina',f:'Mensual',dia:'15',c:'Banamex STAM',fc:'OBL',m:800},
+  {ref:'24',g:'BODEGA',t:'MTTO',d:'Playo (rollos)',f:'Quincenal',dia:'Lun',c:'Banamex STAM',fc:'OBL',m:3200},
+  {ref:'25',g:'BODEGA',t:'MTTO',d:'Bolsa Basura / Cojín',f:'Mensual',dia:'Lun',c:'Banamex STAM',fc:'OBL',m:150},
+  {ref:'26',g:'BODEGA',t:'MTTO',d:'Aceites y Lubricantes',f:'Mensual',dia:'Var',c:'Banamex STAM',fc:'OBL',m:450},
+  {ref:'27',g:'BODEGA',t:'VIÁTICOS',d:'Viáticos Personal Operativo',f:'Mensual',dia:'Sem',c:'Banamex STAM',fc:'OBL',m:1200},
+  {ref:'28a',g:'NÓMINAS',t:'NÓMINAS',d:'Paola Montañez Q1',f:'Quincenal',dia:'15',c:'Banamex STAM',fc:'OBL',m:6600},
+  {ref:'28b',g:'NÓMINAS',t:'NÓMINAS',d:'Paola Montañez Q2',f:'Quincenal',dia:'30–31',c:'Banamex STAM',fc:'OBL',m:6600},
+  {ref:'29',g:'NÓMINAS',t:'HON.PROF.',d:'Valeria Fragoso Soto',f:'Mensual',dia:'30–31',c:'BBVA Débito SF',fc:'VER',m:2800},
+  {ref:'30a',g:'NÓMINAS',t:'NÓMINAS',d:'Ayudantes Sem 1',f:'Semanal',dia:'Vie',c:'Efectivo JM',fc:'—',m:5150},
+  {ref:'30b',g:'NÓMINAS',t:'NÓMINAS',d:'Ayudantes Sem 2',f:'Semanal',dia:'Vie',c:'Efectivo JM',fc:'—',m:5150},
+  {ref:'30c',g:'NÓMINAS',t:'NÓMINAS',d:'Ayudantes Sem 3',f:'Semanal',dia:'Vie',c:'Efectivo JM',fc:'—',m:5150},
+  {ref:'30d',g:'NÓMINAS',t:'NÓMINAS',d:'Ayudantes Sem 4',f:'Semanal',dia:'Vie',c:'Efectivo JM',fc:'—',m:5150},
+  {ref:'30e',g:'NÓMINAS',t:'SERVICIOS',d:'Aseo Lyz (sem)',f:'Semanal',dia:'Vie',c:'Efectivo JM',fc:'—',m:400},
+  {ref:'31e',g:'NÓMINAS',t:'NÓMINAS',d:'Consultoría James',f:'Semanal',dia:'1',c:'Banamex STAM',fc:'OBL',m:3500},
+  {ref:'31',g:'IMPUESTOS',t:'IMPUESTOS',d:'ISR Retenido',f:'Mensual',dia:'17',c:'Banamex STAM',fc:'OBL',m:1319},
+  {ref:'32',g:'IMPUESTOS',t:'IMPUESTOS',d:'ISR / IVA / Asimilados',f:'Mensual',dia:'17',c:'BBVA Débito SF',fc:'VER',m:9429},
+  {ref:'33',g:'IMPUESTOS',t:'IMPUESTOS',d:'Impuesto Estatal (ISN)',f:'Mensual',dia:'17',c:'Banamex STAM',fc:'OBL',m:435},
+  {ref:'34a',g:'PUBLICIDAD',t:'PUBLICIDAD',d:'Facebook / Meta Ads',f:'Mensual',dia:'Var',c:'Stori SF',fc:'VER',m:11083.71},
+  {ref:'34b',g:'PUBLICIDAD',t:'HON.PROF.',d:'Susana Alpizar — MKT',f:'Mensual',dia:'1–5',c:'Banamex STAM',fc:'OBL',m:19332.57},
+  {ref:'V1a',g:'VEHÍCULOS',t:'VEHÍCULOS',d:'Verificación Ducato',f:'Semestral',dia:'Feb',c:'Banamex STAM',fc:'OBL',m:800},
+  {ref:'V2a',g:'VEHÍCULOS',t:'VEHÍCULOS',d:'Verificación Toyota',f:'Semestral',dia:'Ene',c:'Banamex STAM',fc:'OBL',m:800},
+  {ref:'V3a',g:'VEHÍCULOS',t:'VEHÍCULOS',d:'Verificación Audi',f:'Semestral',dia:'Feb',c:'Banamex STAM',fc:'OBL',m:800},
+  {ref:'V4a',g:'VEHÍCULOS',t:'VEHÍCULOS',d:'Verificación BMW',f:'Semestral',dia:'Abr',c:'Banamex STAM',fc:'OBL',m:800},
+  {ref:'V1b',g:'VEHÍCULOS',t:'VEHÍCULOS',d:'Tenencia Ducato',f:'Anual',dia:'Ene–Mar',c:'Banamex STAM',fc:'OBL',m:440},
+  {ref:'V2b',g:'VEHÍCULOS',t:'VEHÍCULOS',d:'Tenencia Toyota',f:'Anual',dia:'Ene–Mar',c:'Banamex STAM',fc:'OBL',m:440},
+  {ref:'V3b',g:'VEHÍCULOS',t:'VEHÍCULOS',d:'Tenencia Audi',f:'Anual',dia:'Ene–Mar',c:'Banamex STAM',fc:'OBL',m:880},
+  {ref:'V4b',g:'VEHÍCULOS',t:'VEHÍCULOS',d:'Tenencia BMW',f:'Anual',dia:'Ene–Mar',c:'Banamex STAM',fc:'OBL',m:880},
+  {ref:'V2c',g:'VEHÍCULOS',t:'SEGUROS',d:'Seguro Toyota',f:'Anual',dia:'Oct',c:'Banamex STAM',fc:'OBL',m:7500},
+  {ref:'V3c',g:'VEHÍCULOS',t:'SEGUROS',d:'Seguro Audi',f:'Trimestral',dia:'Oct',c:'BBVA Débito SF',fc:'VER',m:5727},
+  {ref:'V4c',g:'VEHÍCULOS',t:'SEGUROS',d:'Seguro BMW',f:'Anual',dia:'Var',c:'BBVA Débito SF',fc:'VER',m:47565},
+  {ref:'V5',g:'VEHÍCULOS',t:'VEHÍCULOS',d:'Fondo Mtto Vehículos',f:'Mensual',dia:'Var',c:'Efectivo',fc:'—',m:2000},
+  {ref:'V6',g:'VEHÍCULOS',t:'VIÁTICOS',d:'Gasolina Sthefany',f:'Mensual',dia:'Var',c:'Banamex STAM',fc:'OBL',m:7200},
+  {ref:'V7',g:'VEHÍCULOS',t:'VIÁTICOS',d:'Casetas Sthefany',f:'Mensual',dia:'Var',c:'Amex/TAG',fc:'VER',m:2300},
+  {ref:'V8',g:'VEHÍCULOS',t:'VIÁTICOS',d:'Gasolina Juan Manuel',f:'Mensual',dia:'Var',c:'Banamex STAM',fc:'OBL',m:6000},
+  {ref:'V9',g:'VEHÍCULOS',t:'VIÁTICOS',d:'Casetas Juan Manuel',f:'Mensual',dia:'Var',c:'Santander JM',fc:'—',m:888},
+  {ref:'35',g:'CASA',t:'RENTA',d:'Renta Casa (Montecarlo 46)',f:'Mensual',dia:'15',c:'Efectivo',fc:'—',m:32000},
+  {ref:'36',g:'CASA',t:'SERVICIOS',d:'CFE Casa',f:'Bimestral',dia:'Jun/Ago',c:'Didi/TDC JM',fc:'VER',m:1164},
+  {ref:'37',g:'CASA',t:'SERVICIOS',d:'Agua Casa',f:'Mensual',dia:'1–9',c:'Efectivo',fc:'—',m:1000},
+  {ref:'38',g:'CASA',t:'SERVICIOS',d:'Internet Telmex',f:'Mensual',dia:'1–9',c:'Didi/TDC JM',fc:'VER',m:600},
+  {ref:'39',g:'CASA',t:'SERVICIOS',d:'Gas Naturgy Casa',f:'Bimestral',dia:'16',c:'Didi/TDC JM',fc:'VER',m:2800},
+  {ref:'40',g:'CASA',t:'SERVICIOS',d:'Telcel Juan Manuel',f:'Mensual',dia:'20',c:'Banamex STAM',fc:'OBL',m:1000},
+  {ref:'41',g:'CASA',t:'SERVICIOS',d:'Telcel Sthefany',f:'Mensual',dia:'20',c:'Banamex STAM',fc:'OBL',m:2052},
+  {ref:'42',g:'SEGUROS',t:'SEGUROS',d:'SGMM JM & Sthefany',f:'Trimestral',dia:'Jul',c:'BBVA Débito SF',fc:'VER',m:16812.05},
+  {ref:'43',g:'SEGUROS',t:'SEGUROS',d:'SGMM Luciana',f:'Trimestral',dia:'Jul',c:'BBVA Débito SF',fc:'VER',m:6460.13},
+  {ref:'44',g:'SEGUROS',t:'SEGUROS',d:'Seguro Luciana segubeca',f:'Mensual',dia:'1–5',c:'Amex SF',fc:'VER',m:3500},
+  {ref:'45a',g:'NÓMINAS',t:'NÓMINAS',d:'Pago Reyna Q1 (casa)',f:'Quincenal',dia:'15',c:'Banamex STAM',fc:'OBL',m:5000},
+  {ref:'46b',g:'NÓMINAS',t:'NÓMINAS',d:'Pago Reyna Q2 (casa)',f:'Quincenal',dia:'30–31',c:'Banamex STAM',fc:'OBL',m:5000},
+  {ref:'47a',g:'CASA',t:'NÓMINAS',d:'Lyz Aseo Sem 1',f:'Semanal',dia:'Vie',c:'Efectivo JM',fc:'—',m:1600},
+  {ref:'47b',g:'CASA',t:'NÓMINAS',d:'Lyz Aseo Sem 2',f:'Semanal',dia:'Vie',c:'Efectivo JM',fc:'—',m:1600},
+  {ref:'47c',g:'CASA',t:'NÓMINAS',d:'Lyz Aseo Sem 3',f:'Semanal',dia:'Vie',c:'Efectivo JM',fc:'—',m:1600},
+  {ref:'47d',g:'CASA',t:'NÓMINAS',d:'Lyz Aseo Sem 4',f:'Semanal',dia:'Vie',c:'Efectivo JM',fc:'—',m:1600},
+  {ref:'48',g:'CASA',t:'COLEGIATURA',d:'Colegiatura Luciana',f:'Mensual',dia:'1–9',c:'Banorte',fc:'VER',m:10946.88},
+  {ref:'49',g:'CASA',t:'RECREACIÓN',d:'Extracurriculares Luciana',f:'Mensual',dia:'Var',c:'Efectivo SF',fc:'—',m:3500},
+  {ref:'50',g:'CASA',t:'COMPRAS',d:'Salidas Recreativas',f:'Mensual',dia:'Var',c:'Amex SF',fc:'VER',m:15000},
+  {ref:'51',g:'CASA',t:'COLEGIATURA',d:'Cafetería Luciana',f:'Mensual',dia:'Var',c:'Efectivo SF',fc:'—',m:1500},
+  {ref:'52',g:'CASA',t:'ELECTRODOM.',d:'Lavadora SEARS',f:'Mensual',dia:'1–6',c:'Didi/TDC JM',fc:'VER',m:2890},
+  {ref:'53',g:'CASA',t:'COMPRAS',d:'Mercado Libre',f:'Mensual',dia:'6',c:'Efectivo JM',fc:'—',m:3000},
+  {ref:'54',g:'CASA',t:'ALIMENTOS',d:'Despensa mensual',f:'Mensual',dia:'Var',c:'Banorte',fc:'—',m:15000},
+  {ref:'55',g:'CASA',t:'ALIMENTOS',d:'Recaudería mensual',f:'Mensual',dia:'Var',c:'Efectivo SF',fc:'—',m:6000},
+  {ref:'56',g:'CASA',t:'SERVICIOS',d:'Lavado de coches',f:'Mensual',dia:'Var',c:'Efectivo SF',fc:'—',m:880},
+  {ref:'57',g:'CASA',t:'SALUD',d:'Clases Sthefany',f:'Mensual',dia:'Var',c:'BBVA Débito SF',fc:'VER',m:3550},
+  {ref:'58',g:'CASA',t:'SALUD',d:'Terapia física Sthefany',f:'Mensual',dia:'Var',c:'BBVA Débito SF',fc:'VER',m:3666.67},
+  {ref:'59',g:'CASA',t:'SALUD',d:'Nutrióloga',f:'Mensual',dia:'Var',c:'BBVA Débito SF',fc:'VER',m:800},
+  {ref:'60',g:'CASA',t:'SALUD',d:'Suplementos Juan Manuel',f:'Mensual',dia:'Var',c:'Banorte',fc:'—',m:2440},
+  {ref:'61',g:'CASA',t:'SALUD',d:'Suplementos Sthefany',f:'Mensual',dia:'Var',c:'BBVA Débito SF',fc:'VER',m:800},
+];
+
+let curM='JUN', curF='all', editK=null, selSt='pending';
+
+function gP(){try{return JSON.parse(localStorage.getItem('fev2')||'{}')}catch{return{}}}
+function sP(p){localStorage.setItem('fev2',JSON.stringify(p))}
+function gC(){try{return JSON.parse(localStorage.getItem('fevcfg')||'{}')}catch{return{}}}
+function sC(c){localStorage.setItem('fevcfg',JSON.stringify(c))}
+
+function seed(){
+  if(localStorage.getItem('fev2_ok'))return;
+  const p=gP();
+  [{ref:'11',m:'JUN',fecha:'2026-01-28',total:199,st:'paid',c:'Banamex STAM',folio:'SF',link:'https://drive.google.com/file/d/1bgSpDBNpFf4w4xyWh0jf50s_CQVizzlE/view'},
+   {ref:'36',m:'JUN',fecha:'2026-06-02',total:986.05,st:'paid',c:'Didi/TDC JM',folio:'000301091994',link:'https://drive.google.com/drive/folders/1aP75C6je4Dn1yG0evzLxzlCmGvo-qZs8'},
+   {ref:'47a',m:'JUN',fecha:'2026-06-05',total:1540,st:'paid',c:'Efectivo JM',folio:'SF',link:'https://drive.google.com/file/d/1EsrFaAWKjakjr6GrHGjegSSg8sNwL5O9/view'},
+   {ref:'52',m:'JUN',fecha:'2026-06-01',total:2890,st:'paid',c:'Didi/TDC JM',folio:'FBAA4680433',link:'https://drive.google.com/file/d/15JB1I6gJWRs_gfnkdq2d5T3WmT7PBa6N/view',n:'TDC Banorte Sthefany'},
+  ].forEach(x=>{p[x.m+'_'+x.ref]={status:x.st,fecha:x.fecha,total:x.total,subtotal:'',iva:'',isr:'',cuenta:x.c,folio:x.folio,link:x.link,notas:x.n||'',synced:false,updatedAt:new Date().toISOString()}});
+  sP(p);localStorage.setItem('fev2_ok','1');
+}
+
+function fmt(n,sh){
+  if(!n&&n!==0)return'—';
+  const v=Number(n);
+  if(sh&&v>=1000)return'$'+(v/1000).toFixed(1)+'k';
+  return'$'+v.toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2});
+}
+
+function greet(){const h=new Date().getHours();return h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches'}
+
+// TABS
+function goTab(t){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tabitem').forEach(i=>i.classList.remove('active'));
+  document.getElementById('sc-'+t).classList.add('active');
+  document.getElementById('tab-'+t).classList.add('active');
+  if(t==='dash')renderDash();
+  if(t==='pagos')renderPagos();
+  if(t==='sync')renderSync();
+}
+
+// DASHBOARD
+function buildMonths(){
+  document.getElementById('dmonths').innerHTML=MONTHS.map(m=>`<button class="mpill${m===curM?' active':''}" onclick="setDM('${m}')">${ML[m].split(' ')[0]}</button>`).join('');
+}
+function setDM(m){curM=m;buildMonths();renderDash();document.getElementById('ptitle').textContent=ML[m];}
+
+function renderDash(){
+  document.getElementById('dgreet').textContent=greet()+', Sthefany';
+  buildMonths();
+  const p=gP(); let tot=0,paid=0,pend=0,pc=0;
+  const bg={};
+  CAT.forEach(it=>{
+    const k=curM+'_'+it.ref, pd=p[k]||{}, st=pd.status||'pending';
+    if(st==='na')return; // no aplica: excluir de totales
+    const a=pd.total?Number(pd.total):it.m;
+    tot+=it.m;
+    if(st==='paid'){paid+=a;pc++;}else pend+=it.m;
+    if(!bg[it.g])bg[it.g]={e:0,p:0};
+    bg[it.g].e+=it.m;
+    if(st==='paid')bg[it.g].p+=a;
+  });
+  document.getElementById('kT').textContent=fmt(tot,true);
+  document.getElementById('kP').textContent=fmt(paid,true);
+  document.getElementById('kQ').textContent=fmt(pend,true);
+  const pct=tot>0?Math.round(pc/CAT.length*100):0;
+  document.getElementById('pfill').style.width=pct+'%';
+  document.getElementById('plabel').textContent=pc+' / '+CAT.length;
+  document.getElementById('ppaid').textContent=pct+'% pagado';
+  document.getElementById('ppend').textContent=(100-pct)+'% pendiente';
+
+  const cols=['cb-rose','cb-blue','cb-green','cb-amber','cb-gold','cb-ink','cb-rose'];
+  const gs=Object.entries(bg).sort((a,b)=>b[1].e-a[1].e).slice(0,7);
+  const mx=gs[0]?gs[0][1].e:1;
+  document.getElementById('cbars').innerHTML=gs.map(([g,v],i)=>{
+    const w=Math.max(4,Math.round(v.e/mx*100));
+    const pp=Math.round(v.p/v.e*100)||0;
+    return`<div class="chartrow"><div class="chartlabel">${g.length>9?g.slice(0,9)+'…':g}</div><div class="chartwrap"><div class="chartbar ${cols[i%cols.length]}" style="width:${w}%"><span>${fmt(v.e,true)}</span></div></div><div style="font-size:10px;color:var(--ink4);width:26px;text-align:right;flex-shrink:0">${pp}%</div></div>`;
+  }).join('');
+
+  const today=new Date().getDate();
+  const up=[];
+  CAT.forEach(it=>{
+    const k=curM+'_'+it.ref,pd=p[k]||{},st=pd.status||'pending';
+    if(st==='paid'||st==='na')return;
+    const dn=parseInt(it.dia);
+    if(!isNaN(dn))up.push({...it,dn});
+  });
+  up.sort((a,b)=>a.dn-b.dn);
+  const show=[...up.filter(x=>x.dn<today).slice(0,3),...up.filter(x=>x.dn>=today&&x.dn<=today+7)].slice(0,6);
+  document.getElementById('uplist').innerHTML=show.length?show.map(it=>{
+    const ov=it.dn<today,nr=it.dn<=today+2;
+    const dc=ov?'r':nr?'a':'g';
+    return`<div class="upcard" onclick="goTab('pagos');setTimeout(()=>openMod('${curM}_${it.ref}'),200)"><div class="updot ${dc}"></div><div class="upinfo"><div class="updesc">${it.d}</div><div class="upsub">Día ${it.dia} · ${it.c}</div></div><div class="upamt">${fmt(it.m,true)}</div></div>`;
+  }).join(''):'<div style="font-size:13px;color:var(--ink4);padding:6px 0">Sin pagos próximos con día fijo esta semana.</div>';
+
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
+  const stan=window.navigator.standalone;
+  const dis=localStorage.getItem('fe_dis');
+  if(isIOS&&!stan&&!dis)document.getElementById('ibanner').classList.add('visible');
+}
+
+function dismissInstall(){localStorage.setItem('fe_dis','1');document.getElementById('ibanner').classList.remove('visible');}
+
+// PAGOS
+function setF(f,el){
+  curF=f;
+  document.querySelectorAll('.fchip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderPagos();
+}
+
+function renderPagos(){
+  const p=gP(), q=(document.getElementById('sinput').value||'').toLowerCase();
+  const gs={};
+  CAT.forEach(it=>{
+    const k=curM+'_'+it.ref, pd=p[k]||{}, st=pd.status||'pending';
+    if(q&&!it.d.toLowerCase().includes(q)&&!it.g.toLowerCase().includes(q))return;
+    if(curF==='paid'&&st!=='paid')return;
+    if(curF==='pending'&&st!=='pending')return;
+    if(curF==='na'&&st!=='na')return;
+    if(!['all','paid','pending','na'].includes(curF)&&it.g!==curF&&it.t!==curF)return;
+    // por defecto (all) ocultamos na a menos que se filtre explícitamente
+    if(curF==='all'&&st==='na')return;
+    if(!gs[it.g])gs[it.g]=[];
+    gs[it.g].push({it,k,pd,st});
+  });
+  const list=document.getElementById('plist');
+  if(!Object.keys(gs).length){list.innerHTML='<div class="empty"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg><p>Sin resultados</p></div>';return;}
+  let h='';
+  for(const g in gs){
+    h+=`<div class="grouphead">${g}</div>`;
+    gs[g].forEach(({it,k,pd,st})=>{
+      const a=pd.total?pd.total:it.m;
+      const ds=pd.fecha?new Date(pd.fecha+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'}):'';
+      const fb=it.fc==='OBL'?'<span class="badge obl">🔴 Fact.</span>':it.fc==='VER'?'<span class="badge ver">🟡 Verif.</span>':'';
+      const stBadge=st==='paid'?'<span class="badge paid">✓ Pagado</span>':st==='na'?'<span class="badge na">— No aplica</span>':'<span class="badge pending">Pendiente</span>';
+      const clickable=st!=='na'?`onclick="openMod('${k}')"`:'' ;
+      h+=`<div class="paycard st-${st}" ${clickable}><div class="pctop"><div class="pcdesc">${it.d}</div><div class="pcamt${st==='paid'?' p':''}">${fmt(a,true)}</div></div><div class="pcmeta">${stBadge}${fb}<span class="metatxt">Día ${it.dia}</span><span class="metatxt">${it.c}</span>${ds?`<span class="metatxt">${ds}</span>`:''}</div></div>`;
+    });
+  }
+  list.innerHTML=h;
+}
+
+// MODAL
+function openMod(k){
+  editK=k;
+  const [m,...rp]=k.split('_'),ref=rp.join('_');
+  const it=CAT.find(c=>c.ref===ref);if(!it)return;
+  const p=gP(),pd=p[k]||{};
+  document.getElementById('mtitle').textContent=it.d;
+  document.getElementById('mmeta').innerHTML=`<span>📅 Día ${it.dia}</span><span>🏦 ${it.c}</span><span>${it.f}</span><span>${it.fc==='OBL'?'🔴 Fact. obligatoria':it.fc==='VER'?'🟡 Verificar factura':'—'}</span>`;
+  selSt=pd.status||'pending'; updSt();
+  document.getElementById('fF').value=pd.fecha||'';
+  document.getElementById('fT').value=pd.total||(it.m>0?it.m:'');
+  document.getElementById('fS').value=pd.subtotal||'';
+  document.getElementById('fI').value=pd.iva||'';
+  document.getElementById('fR').value=pd.isr||'';
+  document.getElementById('fO').value=pd.folio||'';
+  document.getElementById('fL').value=pd.link||'';
+  document.getElementById('fN').value=pd.notas||'';
+  document.getElementById('fC').value=pd.cuenta||it.c||'';
+  document.getElementById('bd').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function setSt(s){selSt=s;if(s==='paid'&&!document.getElementById('fF').value)document.getElementById('fF').value=new Date().toISOString().split('T')[0];updSt();}
+function updSt(){
+  document.getElementById('sop').className='stopt'+(selSt==='paid'?' ap':'');
+  document.getElementById('soq').className='stopt'+(selSt==='pending'?' aq':'');
+}
+function savePay(){
+  if(!editK)return;
+  const p=gP();
+  p[editK]={status:selSt,fecha:document.getElementById('fF').value,total:document.getElementById('fT').value,subtotal:document.getElementById('fS').value,iva:document.getElementById('fI').value,isr:document.getElementById('fR').value,cuenta:document.getElementById('fC').value,folio:document.getElementById('fO').value,link:document.getElementById('fL').value,notas:document.getElementById('fN').value,synced:false,updatedAt:new Date().toISOString()};
+  sP(p);closeModD();renderPagos();renderDash();
+  toast(selSt==='paid'?'✓ Pago registrado':'Registro actualizado');
+}
+function closeMod(e){if(e.target===document.getElementById('bd'))closeModD();}
+function closeModD(){document.getElementById('bd').classList.remove('open');document.body.style.overflow='';editK=null;}
+
+// SYNC — bidireccional
+function renderSync(){
+  const p=gP(),uc=Object.keys(p).filter(k=>!p[k].synced&&p[k].status!=='na');
+  document.getElementById('ucnum').textContent=uc.length;
+  document.getElementById('ucsub').textContent=uc.length===0?'Todos al día ✓':uc.length+' pagos esperan subirse';
+  const cfg=gC();if(cfg.scriptUrl)document.getElementById('surl').value=cfg.scriptUrl;
+  const ls=localStorage.getItem('fe_lastsync');
+  if(ls) document.getElementById('smsg').innerHTML=`<span style="color:var(--ink3)">Última sincronización: ${new Date(ls).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})}</span>`;
+}
+
+function saveUrl(){const c=gC();c.scriptUrl=document.getElementById('surl').value.trim();sC(c);toast('✓ URL guardada');}
+
+// PULL: Drive → App (al abrir la app)
+async function pullFromDrive(){
+  const cfg=gC();
+  if(!cfg.scriptUrl)return; // sin URL configurada, skip silencioso
+  showSyncBar('loading','Actualizando desde Drive…');
+  try{
+    const url=cfg.scriptUrl+'?action=getState';
+    const res=await fetch(url,{method:'GET',cache:'no-store'});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    if(!data.ok)throw new Error(data.error||'Error en script');
+    applyDriveState(data.state);
+    showSyncBar('ok','Drive sincronizado ✓');
+    localStorage.setItem('fe_lastsync',new Date().toISOString());
+    setTimeout(hideSyncBar,2500);
+  }catch(e){
+    showSyncBar('err','Sin conexión — usando datos locales');
+    setTimeout(hideSyncBar,3000);
+  }
+}
+
+// Aplica el estado del Drive sobre el localStorage
+// state = { JUN: { '1': {status,fecha,total,subtotal,iva,isr,cuenta,folio,link,notas}, ... }, ... }
+// Si una key no existe en state[month] → ese pago fue eliminado del Sheet → marcar 'na'
+function applyDriveState(state){
+  const p=gP();
+  MONTHS.forEach(m=>{
+    const sheetRefs=state[m]; // objeto {ref: rowData} o null si hoja no procesada
+    if(!sheetRefs)return;
+    CAT.forEach(it=>{
+      const k=m+'_'+it.ref;
+      const driveRow=sheetRefs[it.ref];
+      if(!driveRow){
+        // Fila eliminada del Sheet → No aplica
+        if(!p[k])p[k]={};
+        p[k].status='na';
+        p[k].synced=true;
+      } else {
+        // Fila existe en Drive — resolver conflicto
+        const local=p[k]||{};
+        const localSt=local.status||'pending';
+        const driveSt=driveRow.status||'pending'; // '✓'→paid, '✗'→pending
+        // Drive gana si: local es pending y drive es paid (alguien capturó en la compu)
+        // App gana si: local.synced=false (captura local no subida aún)
+        if(localSt==='na'){
+          // estaba marcado na pero volvió a existir en el Sheet → reactivar
+          p[k]={...local,...driveRow,status:driveSt,synced:true};
+        } else if(!local.synced&&localSt!=='pending'){
+          // app tiene datos no sincronizados → app gana, no sobrescribir
+        } else if(driveSt==='paid'&&localSt!=='paid'){
+          // Drive dice pagado, app no sabía → tomar datos del Drive
+          p[k]={...local,...driveRow,status:'paid',synced:true};
+        } else {
+          // Sin conflicto: actualizar metadata no crítica desde Drive si no hay datos locales
+          if(localSt==='pending'){
+            p[k]={...local,...driveRow,status:driveSt,synced:driveRow.status==='pending'};
+          }
+        }
+      }
+    });
+  });
+  sP(p);
+  renderDash();renderPagos();renderSync();
+}
+
+// PUSH: App → Drive
+async function doSync(){
+  const cfg=gC();
+  if(!cfg.scriptUrl){toast('⚠ Configura la URL del script primero');goTab('sync');return;}
+  const p=gP(),ts=[];
+  Object.keys(p).forEach(k=>{
+    if(p[k].synced||p[k].status==='na')return;
+    const[m,...rp]=k.split('_'),ref=rp.join('_');
+    const it=CAT.find(c=>c.ref===ref);if(!it)return;
+    ts.push({key:k,month:m,ref,desc:it.d,grupo:it.g,...p[k]});
+  });
+  if(!ts.length){toast('Sin pagos nuevos para sincronizar');return;}
+  document.getElementById('smsg').innerHTML=`<span style="color:var(--amber)">⏳ Subiendo ${ts.length} pagos…</span>`;
+  try{
+    await fetch(cfg.scriptUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'syncPayments',data:ts})});
+    ts.forEach(s=>{p[s.key].synced=true;});sP(p);
+    localStorage.setItem('fe_lastsync',new Date().toISOString());
+    document.getElementById('smsg').innerHTML=`<span style="color:var(--green)">✓ ${ts.length} pagos enviados al Drive</span>`;
+    renderSync();toast(`✓ ${ts.length} pagos sincronizados`);
+  }catch(e){document.getElementById('smsg').innerHTML=`<span style="color:var(--red)">✗ Error de conexión</span>`;}
+}
+
+function showSyncBar(type,msg){
+  const b=document.getElementById('syncbar');
+  b.className='syncbar'+(type==='ok'?' ok':type==='err'?' err':'');
+  b.style.display='flex';
+  document.getElementById('syncbartxt').textContent=msg;
+}
+function hideSyncBar(){document.getElementById('syncbar').style.display='none';}
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+seed();renderDash();renderPagos();pullFromDrive();
+</script>
+</body>
+</html>
