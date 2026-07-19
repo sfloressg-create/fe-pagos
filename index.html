@@ -190,6 +190,8 @@ input,select,button,textarea{font-family:inherit}
 /* TOAST */
 .toast{position:fixed;bottom:calc(var(--tabh) + var(--sab) + 10px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:white;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:500;z-index:400;white-space:nowrap;max-width:85vw;opacity:0;transition:all .25s cubic-bezier(.16,1,.3,1);pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.fab{position:fixed;right:20px;bottom:calc(var(--tabh) + var(--sab) + 20px);width:52px;height:52px;border-radius:50%;background:var(--rose);color:white;border:none;font-size:26px;line-height:1;box-shadow:0 6px 20px rgba(194,85,106,.4);cursor:pointer;z-index:150;display:flex;align-items:center;justify-content:center}
+.fab:active{opacity:.85}
 </style>
 </head>
 <body>
@@ -268,6 +270,7 @@ input,select,button,textarea{font-family:inherit}
       <span id="syncbartxt">Actualizando desde Drive…</span>
     </div>
     <div class="scrollarea" id="plist"></div>
+    <button class="fab" onclick="openNewExpense()" aria-label="Nuevo gasto">+</button>
   </div>
 
   <!-- SYNC -->
@@ -368,10 +371,57 @@ input,select,button,textarea{font-family:inherit}
       <div class="fgroup"><label class="flabel">Folio / UUID CFDI</label><input class="finput" type="text" id="fO" placeholder="UUID de la factura" autocomplete="off"></div>
       <div class="fgroup"><label class="flabel">🔗 Link comprobante</label><input class="finput" type="url" id="fL" placeholder="https://drive.google.com/…" autocomplete="off"></div>
       <div class="fgroup"><label class="flabel">Notas</label><input class="finput" type="text" id="fN" placeholder="Observaciones" autocomplete="off"></div>
+      <div id="mdelwrap" style="display:none;padding:4px 0 0"><button type="button" onclick="deleteAdhocItem()" style="background:none;border:none;color:var(--red);font-size:13px;font-weight:500;cursor:pointer;padding:6px 0">🗑 Eliminar este gasto</button></div>
     </div>
     <div class="sactions">
       <button class="btncancel" onclick="closeModD()">Cancelar</button>
       <button class="btnsave" onclick="savePay()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NUEVO GASTO -->
+<div class="backdrop" id="bd2" onclick="closeMod2(event)">
+  <div class="sheet">
+    <div class="shandle"></div>
+    <div class="shead">
+      <div class="stitle">Nuevo gasto</div>
+      <div class="smeta"><span id="nMonth">—</span></div>
+    </div>
+    <div class="sbody">
+      <div class="sttoggle">
+        <div class="stopt" id="nop" onclick="setNewSt('paid')"><span class="icon">✓</span>Pagado</div>
+        <div class="stopt aq" id="noq" onclick="setNewSt('pending')"><span class="icon">◷</span>Pendiente</div>
+      </div>
+      <div class="fgroup"><label class="flabel">Descripción</label><input class="finput" type="text" id="nD" placeholder="¿En qué gastaste?" autocomplete="off"></div>
+      <div class="fgrid2">
+        <div class="fgroup"><label class="flabel">Grupo</label>
+          <select class="fselect" id="nG">
+            <option value="OTROS">Otros</option><option value="APPS">Apps</option><option value="BODEGA">Bodega</option>
+            <option value="NÓMINAS">Nóminas</option><option value="IMPUESTOS">Impuestos</option><option value="PUBLICIDAD">Publicidad</option>
+            <option value="VEHÍCULOS">Vehículos</option><option value="CASA">Casa</option><option value="SEGUROS">Seguros</option>
+          </select>
+        </div>
+        <div class="fgroup"><label class="flabel">Monto</label><input class="finput" type="number" id="nT" placeholder="0.00" inputmode="decimal" step="0.01"></div>
+      </div>
+      <div class="fgrid2">
+        <div class="fgroup"><label class="flabel">Fecha</label><input class="finput" type="date" id="nF"></div>
+        <div class="fgroup">
+          <label class="flabel">Cuenta pago</label>
+          <select class="fselect" id="nC2">
+            <option value="">— cuenta —</option>
+            <option>Banamex STAM</option><option>BBVA Débito SF</option><option>BBVA Crédito SF</option>
+            <option>Amex SF</option><option>Stori SF</option><option>Efectivo</option>
+            <option>Efectivo SF</option><option>Efectivo JM</option><option>Didi/TDC JM</option>
+            <option>Santander JM</option><option>Banorte</option><option>Amex/TAG</option>
+            <option>Banamex Cheques STAM</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="sactions">
+      <button class="btncancel" onclick="closeMod2D()">Cancelar</button>
+      <button class="btnsave" onclick="saveNewExpense()">Agregar gasto</button>
     </div>
   </div>
 </div>
@@ -381,7 +431,11 @@ input,select,button,textarea{font-family:inherit}
 <script>
 const MONTHS=['JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
 const ML={JUN:'Junio 2026',JUL:'Julio 2026',AGO:'Agosto 2026',SEP:'Septiembre 2026',OCT:'Octubre 2026',NOV:'Noviembre 2026',DIC:'Diciembre 2026'};
-const CAT=[
+// CAT_FALLBACK: copia de respaldo del catálogo (se usa solo si nunca se ha
+// podido sincronizar con el Drive, p.ej. primer uso sin internet). En cuanto
+// hay conexión, la app reemplaza esto con el catálogo real leído en vivo de
+// la pestaña PLANTILLA del Sheet — así el catálogo nunca queda desactualizado.
+const CAT_FALLBACK=[
   {ref:'1',g:'APPS',t:'APPS',d:'Details',f:'Mensual',dia:'15',c:'Banamex STAM',fc:'OBL',m:2625},
   {ref:'2',g:'APPS',t:'APPS',d:'Booqueable',f:'Mensual',dia:'1',c:'Banamex STAM',fc:'OBL',m:724},
   {ref:'3',g:'APPS',t:'APPS',d:'Apple Mexico',f:'Mensual',dia:'Var',c:'Banamex STAM',fc:'OBL',m:192.64},
@@ -471,12 +525,28 @@ const CAT=[
   {ref:'61',g:'CASA',t:'SALUD',d:'Suplementos Sthefany',f:'Mensual',dia:'Var',c:'BBVA Débito SF',fc:'VER',m:800},
 ];
 
-let curM='JUN', curF='all', editK=null, selSt='pending';
+let curM='JUN', curF='all', editK=null, selSt='pending', newSt='pending', newMonth='JUN';
 
 function gP(){try{return JSON.parse(localStorage.getItem('fev2')||'{}')}catch{return{}}}
 function sP(p){localStorage.setItem('fev2',JSON.stringify(p))}
 function gC(){try{return JSON.parse(localStorage.getItem('fevcfg')||'{}')}catch{return{}}}
 function sC(c){localStorage.setItem('fevcfg',JSON.stringify(c))}
+
+// Catálogo dinámico: usa la última copia traída del Sheet (PLANTILLA) si existe,
+// si no, cae de vuelta al catálogo fijo embebido como respaldo offline.
+function gCat(){try{const c=JSON.parse(localStorage.getItem('fev2_cat')||'null');return(c&&c.length)?c:CAT_FALLBACK}catch{return CAT_FALLBACK}}
+function sCat(arr){if(arr&&arr.length)localStorage.setItem('fev2_cat',JSON.stringify(arr))}
+
+// Gastos nuevos (ad-hoc) agregados desde la app, que no forman parte del catálogo fijo
+function gA(){try{return JSON.parse(localStorage.getItem('fev2_adhoc')||'[]')}catch{return[]}}
+function sA(arr){localStorage.setItem('fev2_adhoc',JSON.stringify(arr))}
+
+// Todos los items aplicables a un mes: catálogo (fijo o dinámico) + gastos ad-hoc de ese mes
+function itemsFor(m){
+  const adhoc=gA().filter(x=>x.month===m).map(x=>({...x,adhoc:true}));
+  return [...gCat(),...adhoc];
+}
+function findItem(m,ref){return itemsFor(m).find(c=>c.ref===ref)}
 
 function seed(){
   if(localStorage.getItem('fev2_ok'))return;
@@ -518,9 +588,9 @@ function setDM(m){curM=m;buildMonths();renderDash();document.getElementById('pti
 function renderDash(){
   document.getElementById('dgreet').textContent=greet()+', Sthefany';
   buildMonths();
-  const p=gP(); let tot=0,paid=0,pend=0,pc=0;
+  const p=gP(), items=itemsFor(curM); let tot=0,paid=0,pend=0,pc=0;
   const bg={};
-  CAT.forEach(it=>{
+  items.forEach(it=>{
     const k=curM+'_'+it.ref, pd=p[k]||{}, st=pd.status||'pending';
     if(st==='na')return; // no aplica: excluir de totales
     const a=pd.total?Number(pd.total):it.m;
@@ -533,9 +603,9 @@ function renderDash(){
   document.getElementById('kT').textContent=fmt(tot,true);
   document.getElementById('kP').textContent=fmt(paid,true);
   document.getElementById('kQ').textContent=fmt(pend,true);
-  const pct=tot>0?Math.round(pc/CAT.length*100):0;
+  const pct=items.length>0?Math.round(pc/items.length*100):0;
   document.getElementById('pfill').style.width=pct+'%';
-  document.getElementById('plabel').textContent=pc+' / '+CAT.length;
+  document.getElementById('plabel').textContent=pc+' / '+items.length;
   document.getElementById('ppaid').textContent=pct+'% pagado';
   document.getElementById('ppend').textContent=(100-pct)+'% pendiente';
 
@@ -550,7 +620,7 @@ function renderDash(){
 
   const today=new Date().getDate();
   const up=[];
-  CAT.forEach(it=>{
+  items.forEach(it=>{
     const k=curM+'_'+it.ref,pd=p[k]||{},st=pd.status||'pending';
     if(st==='paid'||st==='na')return;
     const dn=parseInt(it.dia);
@@ -583,7 +653,7 @@ function setF(f,el){
 function renderPagos(){
   const p=gP(), q=(document.getElementById('sinput').value||'').toLowerCase();
   const gs={};
-  CAT.forEach(it=>{
+  itemsFor(curM).forEach(it=>{
     const k=curM+'_'+it.ref, pd=p[k]||{}, st=pd.status||'pending';
     if(q&&!it.d.toLowerCase().includes(q)&&!it.g.toLowerCase().includes(q))return;
     if(curF==='paid'&&st!=='paid')return;
@@ -604,9 +674,10 @@ function renderPagos(){
       const a=pd.total?pd.total:it.m;
       const ds=pd.fecha?new Date(pd.fecha+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'}):'';
       const fb=it.fc==='OBL'?'<span class="badge obl">🔴 Fact.</span>':it.fc==='VER'?'<span class="badge ver">🟡 Verif.</span>':'';
+      const adhocBadge=it.adhoc?'<span class="badge" style="background:var(--bluebg);color:var(--blue)">＋ Nuevo</span>':'';
       const stBadge=st==='paid'?'<span class="badge paid">✓ Pagado</span>':st==='na'?'<span class="badge na">— No aplica</span>':'<span class="badge pending">Pendiente</span>';
       const clickable=st!=='na'?`onclick="openMod('${k}')"`:'' ;
-      h+=`<div class="paycard st-${st}" ${clickable}><div class="pctop"><div class="pcdesc">${it.d}</div><div class="pcamt${st==='paid'?' p':''}">${fmt(a,true)}</div></div><div class="pcmeta">${stBadge}${fb}<span class="metatxt">Día ${it.dia}</span><span class="metatxt">${it.c}</span>${ds?`<span class="metatxt">${ds}</span>`:''}</div></div>`;
+      h+=`<div class="paycard st-${st}" ${clickable}><div class="pctop"><div class="pcdesc">${it.d}</div><div class="pcamt${st==='paid'?' p':''}">${fmt(a,true)}</div></div><div class="pcmeta">${stBadge}${adhocBadge}${fb}<span class="metatxt">Día ${it.dia}</span><span class="metatxt">${it.c}</span>${ds?`<span class="metatxt">${ds}</span>`:''}</div></div>`;
     });
   }
   list.innerHTML=h;
@@ -616,7 +687,7 @@ function renderPagos(){
 function openMod(k){
   editK=k;
   const [m,...rp]=k.split('_'),ref=rp.join('_');
-  const it=CAT.find(c=>c.ref===ref);if(!it)return;
+  const it=findItem(m,ref);if(!it)return;
   const p=gP(),pd=p[k]||{};
   document.getElementById('mtitle').textContent=it.d;
   document.getElementById('mmeta').innerHTML=`<span>📅 Día ${it.dia}</span><span>🏦 ${it.c}</span><span>${it.f}</span><span>${it.fc==='OBL'?'🔴 Fact. obligatoria':it.fc==='VER'?'🟡 Verificar factura':'—'}</span>`;
@@ -630,6 +701,7 @@ function openMod(k){
   document.getElementById('fL').value=pd.link||'';
   document.getElementById('fN').value=pd.notas||'';
   document.getElementById('fC').value=pd.cuenta||it.c||'';
+  document.getElementById('mdelwrap').style.display=it.adhoc?'block':'none';
   document.getElementById('bd').classList.add('open');
   document.body.style.overflow='hidden';
 }
@@ -647,6 +719,50 @@ function savePay(){
 }
 function closeMod(e){if(e.target===document.getElementById('bd'))closeModD();}
 function closeModD(){document.getElementById('bd').classList.remove('open');document.body.style.overflow='';editK=null;}
+
+function deleteAdhocItem(){
+  if(!editK)return;
+  const [m,...rp]=editK.split('_'),ref=rp.join('_');
+  if(!confirm('¿Eliminar este gasto de la app? Si ya se sincronizó al Drive, bórralo también en el Sheet.'))return;
+  sA(gA().filter(x=>!(x.ref===ref&&x.month===m)));
+  const p=gP();delete p[editK];sP(p);
+  closeModD();renderPagos();renderDash();renderSync();
+  toast('Gasto eliminado');
+}
+
+// NUEVO GASTO (ad-hoc, no forma parte del catálogo fijo)
+function openNewExpense(){
+  newMonth=curM;
+  document.getElementById('nMonth').textContent=ML[curM];
+  document.getElementById('nD').value='';
+  document.getElementById('nG').value='OTROS';
+  document.getElementById('nT').value='';
+  document.getElementById('nC2').value='';
+  document.getElementById('nF').value=new Date().toISOString().split('T')[0];
+  newSt='pending';updNewSt();
+  document.getElementById('bd2').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeMod2(e){if(!e||e.target===document.getElementById('bd2'))closeMod2D();}
+function closeMod2D(){document.getElementById('bd2').classList.remove('open');document.body.style.overflow='';}
+function setNewSt(s){newSt=s;updNewSt();}
+function updNewSt(){
+  document.getElementById('nop').className='stopt'+(newSt==='paid'?' ap':'');
+  document.getElementById('noq').className='stopt'+(newSt==='pending'?' aq':'');
+}
+function saveNewExpense(){
+  const d=document.getElementById('nD').value.trim();
+  const monto=Number(document.getElementById('nT').value)||0;
+  if(!d){toast('⚠ Escribe una descripción');return;}
+  const ref='AD'+Date.now();
+  const item={ref,month:newMonth,g:document.getElementById('nG').value||'OTROS',t:document.getElementById('nG').value||'OTROS',d,f:'Único',dia:'',c:document.getElementById('nC2').value||'',fc:'—',m:monto};
+  const ad=gA();ad.push(item);sA(ad);
+  const p=gP();
+  p[newMonth+'_'+ref]={status:newSt,fecha:document.getElementById('nF').value,total:monto||'',subtotal:'',iva:'',isr:'',cuenta:item.c,folio:'',link:'',notas:'',synced:false,updatedAt:new Date().toISOString()};
+  sP(p);
+  closeMod2D();renderPagos();renderDash();renderSync();
+  toast('✓ Gasto agregado');
+}
 
 // SYNC — bidireccional
 function renderSync(){
@@ -671,6 +787,7 @@ async function pullFromDrive(){
     if(!res.ok)throw new Error('HTTP '+res.status);
     const data=await res.json();
     if(!data.ok)throw new Error(data.error||'Error en script');
+    if(data.catalog&&data.catalog.length)sCat(data.catalog);
     applyDriveState(data.state);
     showSyncBar('ok','Drive sincronizado ✓');
     localStorage.setItem('fe_lastsync',new Date().toISOString());
@@ -689,7 +806,7 @@ function applyDriveState(state){
   MONTHS.forEach(m=>{
     const sheetRefs=state[m]; // objeto {ref: rowData} o null si hoja no procesada
     if(!sheetRefs)return;
-    CAT.forEach(it=>{
+    itemsFor(m).forEach(it=>{
       const k=m+'_'+it.ref;
       const driveRow=sheetRefs[it.ref];
       if(!driveRow){
@@ -733,7 +850,7 @@ async function doSync(){
   Object.keys(p).forEach(k=>{
     if(p[k].synced||p[k].status==='na')return;
     const[m,...rp]=k.split('_'),ref=rp.join('_');
-    const it=CAT.find(c=>c.ref===ref);if(!it)return;
+    const it=findItem(m,ref);if(!it)return;
     ts.push({key:k,month:m,ref,desc:it.d,grupo:it.g,...p[k]});
   });
   if(!ts.length){toast('Sin pagos nuevos para sincronizar');return;}
